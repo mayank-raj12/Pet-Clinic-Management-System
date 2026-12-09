@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pet Clinic Management System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Pet Clinic Management System</h1>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="owners">Owners</button>
+    <button class="tab-btn" data-tab="pets">Pets</button>
+    <button class="tab-btn" data-tab="appointments">Appointments</button>
+    <button class="tab-btn" data-tab="billing">Treatment &amp; Billing</button>
+  </nav>
+
+  <main>
+    <!-- OWNERS -->
+    <section id="owners" class="tab active">
+      <form class="card" data-action="registerOwner" data-reset>
+        <h2>Register owner</h2>
+        <label>Owner name <input type="text" name="name"></label>
+        <label>Phone (10 digits) <input type="text" name="phone"></label>
+        <label>Address <input type="text" name="address"></label>
+        <button type="submit">Register Owner</button>
+      </form>
+      <form class="card" data-action="viewOwners">
+        <h2>All owners</h2>
+        <button type="submit">View All Owners</button>
+      </form>
+    </section>
+
+    <!-- PETS -->
+    <section id="pets" class="tab">
+      <form class="card" data-action="registerPet" data-reset>
+        <h2>Register pet</h2>
+        <label>Owner ID <input type="text" name="ownerId"></label>
+        <label>Pet type
+          <select name="type">
+            <option value="DOG">Dog</option>
+            <option value="CAT">Cat</option>
+            <option value="BIRD">Bird</option>
+          </select>
+        </label>
+        <label>Pet name <input type="text" name="name"></label>
+        <label>Pet age (years) <input type="text" name="age"></label>
+        <button type="submit">Register Pet</button>
+      </form>
+      <form class="card" data-action="searchPet">
+        <h2>Search pet</h2>
+        <label>Pet ID or name <input type="text" name="q"></label>
+        <button type="submit">Search</button>
+      </form>
+      <form class="card" data-action="viewPets">
+        <h2>All pets</h2>
+        <button type="submit">View All Pets</button>
+      </form>
+    </section>
+
+    <!-- APPOINTMENTS -->
+    <section id="appointments" class="tab">
+      <form class="card" data-action="bookAppointment">
+        <h2>Book appointment</h2>
+        <label>Pet ID <input type="text" name="petId"></label>
+        <label>Doctor <select name="doctorId" id="doctor"><!--DOCTOR_OPTIONS--></select></label>
+        <label>Date <input type="date" name="date" id="date"></label>
+        <label>Time <input type="time" name="time" value="10:00"></label>
+        <button type="submit">Book Appointment</button>
+      </form>
+      <form class="card" data-action="updateAppointment">
+        <h2>Update appointment</h2>
+        <label>Appointment ID <input type="text" name="appointmentId"></label>
+        <label>Mark as
+          <select name="status">
+            <option value="COMPLETED">Completed</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        </label>
+        <button type="submit">Update Status</button>
+      </form>
+      <form class="card" data-action="viewAppointments">
+        <h2>Appointment history</h2>
+        <button type="submit">View Appointment History</button>
+      </form>
+    </section>
+
+    <!-- BILLING -->
+    <section id="billing" class="tab">
+      <form class="card" data-action="recordTreatment" data-reset>
+        <h2>Record treatment</h2>
+        <label>Appointment ID <input type="text" name="appointmentId"></label>
+        <label>Diagnosis <input type="text" name="diagnosis"></label>
+        <label>Medicines (optional) <input type="text" name="medicines"></label>
+        <label>Treatment cost (Rs.) <input type="text" name="cost"></label>
+        <button type="submit">Record Treatment</button>
+      </form>
+      <form class="card" data-action="calculateBill">
+        <h2>Calculate bill</h2>
+        <label>Appointment ID <input type="text" name="appointmentId"></label>
+        <button type="submit">Calculate Bill</button>
+      </form>
+      <form class="card" data-action="addVaccination" data-reset>
+        <h2>Vaccination record</h2>
+        <label>Pet ID <input type="text" name="petId"></label>
+        <label>Vaccine name <input type="text" name="vaccine"></label>
+        <button type="submit">Add Vaccination</button>
+      </form>
+      <form class="card" data-action="ownerTotal">
+        <h2>Owner billing summary</h2>
+        <label>Owner ID <input type="text" name="ownerId"></label>
+        <button type="submit">Show Total Billed</button>
+      </form>
+    </section>
+  </main>
+
+  <section class="output-panel">
+    <div class="output-bar">
+      <h2>Output</h2>
+      <button type="button" id="clear">Clear output</button>
+    </div>
+    <pre id="output"></pre>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
