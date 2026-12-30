@@ -278,6 +278,46 @@ document.addEventListener('click', function (event) {
   btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 });
 
+// Prevent selecting, copying, cutting, dragging, or pasting in password fields
+let lastPwPasteToastAt = 0;
+function notifyPasswordPasteBlocked() {
+  const now = Date.now();
+  if (now - lastPwPasteToastAt < 1800) return;
+  lastPwPasteToastAt = now;
+  showToast('info', 'Paste disabled', 'Please type your password manually.', 2400);
+}
+
+document.querySelectorAll('.pw-wrap input').forEach(function (input) {
+  input.addEventListener('paste', function (event) {
+    event.preventDefault();
+    notifyPasswordPasteBlocked();
+  });
+  ['copy', 'cut', 'drop', 'dragstart', 'contextmenu', 'selectstart'].forEach(function (evtName) {
+    input.addEventListener(evtName, function (event) {
+      event.preventDefault();
+    });
+  });
+  input.addEventListener('select', function () {
+    try {
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
+    } catch (err) {
+      // Ignore if input type doesn't support selectionRange
+    }
+  });
+  input.addEventListener('keydown', function (event) {
+    const key = event.key.toLowerCase();
+    const isMod = event.ctrlKey || event.metaKey;
+    if (isMod && (key === 'v' || key === 'c' || key === 'x' || key === 'a')) {
+      event.preventDefault();
+      if (key === 'v') notifyPasswordPasteBlocked();
+    } else if (event.shiftKey && event.key === 'Insert') {
+      event.preventDefault();
+      notifyPasswordPasteBlocked();
+    }
+  });
+});
+
 // -------------------------------------------------------- Auth screen helpers
 function setAuthMode(mode) {
   const isLogin = mode === 'login';

@@ -631,6 +631,21 @@ body {
   color: #e6edf7;
 }
 
+:root[data-theme="dark"] .tab-btn:hover,
+:root[data-theme="dark"] .tab-btn.active:hover {
+  background: rgba(56, 189, 248, 0.18);
+  color: #f0f9ff;
+  border-color: #38bdf8;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(56, 189, 248, 0.22);
+}
+
+:root[data-theme="dark"] .tab-btn.active {
+  background: #1a263c;
+  color: #e6edf7;
+  border-color: #2c3e5e;
+  border-bottom-color: #38bdf8;
+}
+
 /* ------------------------------------------------------- Auth Landing Page */
 .auth-screen {
   position: relative;
@@ -878,6 +893,20 @@ body {
 .pw-wrap input {
   margin-top: 0;
   padding-right: 60px;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+.pw-wrap input::selection {
+  background: transparent;
+  color: inherit;
+}
+
+.pw-wrap input::-moz-selection {
+  background: transparent;
+  color: inherit;
 }
 
 .pw-toggle {
@@ -1072,41 +1101,66 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
+  box-shadow: 0 2px 8px rgba(15, 35, 60, 0.04);
 }
 
 .nav-inner {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 8px 24px;
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .tab-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: none;
+  border: 1px solid transparent;
   border-bottom: 3px solid transparent;
+  border-radius: 10px;
   background: transparent;
   color: var(--muted);
-  padding: 13px 16px;
+  padding: 10px 16px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 150ms, border-color 150ms, background 150ms;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 180ms ease,
+              background 160ms ease,
+              color 160ms ease,
+              border-color 160ms ease;
 }
 
 .tab-btn:hover {
+  z-index: 2;
+  transform: translateY(-3px);
   color: var(--primary);
-  background: var(--surface-subtle);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 8px 18px rgba(15, 35, 60, 0.14), 0 0 0 2px rgba(15, 139, 141, 0.14);
+}
+
+.tab-btn:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 35, 60, 0.12);
 }
 
 .tab-btn.active {
   color: var(--primary);
+  background: var(--surface-subtle);
+  border-color: var(--border);
   border-bottom-color: var(--accent);
+  box-shadow: 0 2px 6px rgba(15, 35, 60, 0.06);
+}
+
+.tab-btn.active:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 8px 18px rgba(15, 35, 60, 0.14), 0 0 0 2px rgba(15, 139, 141, 0.14);
 }
 
 .tab-badge {
@@ -1125,10 +1179,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.tab-btn:hover .tab-badge,
 .tab-btn.active .tab-badge {
-  background: var(--accent-soft);
+  background: var(--surface);
   color: var(--accent);
-  border-color: rgba(15, 139, 141, 0.25);
+  border-color: rgba(15, 139, 141, 0.35);
 }
 
 /* --------------------------------------------------------------- Dashboard */
