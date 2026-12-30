@@ -7,123 +7,797 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Pet Clinic Management System</h1>
+  <!-- Pop-up toast notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ================================================= AUTH LANDING PAGE -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-bg-orb auth-orb-1" aria-hidden="true"></div>
+    <div class="auth-bg-orb auth-orb-2" aria-hidden="true"></div>
+
+    <div class="auth-card">
+      <div class="auth-brand-panel">
+        <div class="auth-logo">
+          <div class="brand-icon auth-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 21c-4.5-3.2-8-6.4-8-10.3A4.7 4.7 0 0 1 8.7 6c1.5 0 2.7.7 3.3 1.8.6-1.1 1.8-1.8 3.3-1.8A4.7 4.7 0 0 1 20 10.7C20 14.6 16.5 17.8 12 21z"/>
+              <path d="M12 10v5M9.5 12.5h5"/>
+            </svg>
+          </div>
+          <span>Pet Clinic</span>
+        </div>
+
+        <div class="auth-hero-copy">
+          <h1>Your clinic workspace, private &amp; beautifully organized.</h1>
+          <p>Sign in to your personal account or create a new one in seconds. Every user gets their own isolated clinic records protected by their password.</p>
+        </div>
+
+        <ul class="auth-features">
+          <li>
+            <span class="feat-dot" aria-hidden="true">✓</span>
+            <span>Private account for owners, pets &amp; appointments</span>
+          </li>
+          <li>
+            <span class="feat-dot" aria-hidden="true">✓</span>
+            <span>Live dashboard with instant toast confirmations</span>
+          </li>
+          <li>
+            <span class="feat-dot" aria-hidden="true">✓</span>
+            <span>Password-protected delete &amp; history cleanup</span>
+          </li>
+        </ul>
+
+        <div class="auth-paw-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="currentColor">
+            <ellipse cx="20" cy="20" rx="6.5" ry="8.5" transform="rotate(-14 20 20)"/>
+            <ellipse cx="32" cy="14" rx="6.2" ry="8.2"/>
+            <ellipse cx="44" cy="20" rx="6.5" ry="8.5" transform="rotate(14 44 20)"/>
+            <ellipse cx="12" cy="34" rx="5.5" ry="7.2" transform="rotate(-28 12 34)"/>
+            <path d="M32 28c-9.5 0-16.5 8-16.5 15.5 0 5.5 4.2 8.8 9.2 8.8 3 0 5-1.4 7.3-1.4s4.3 1.4 7.3 1.4c5 0 9.2-3.3 9.2-8.8C48.5 36 41.5 28 32 28z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="auth-form-panel">
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-tab active" data-auth-mode="login" role="tab" aria-selected="true">Log In</button>
+          <button type="button" class="auth-tab" data-auth-mode="signup" role="tab" aria-selected="false">Sign Up</button>
+        </div>
+
+        <div id="auth-error" class="auth-error" role="alert" hidden></div>
+
+        <!-- Log In Form -->
+        <form id="login-form" class="auth-form" novalidate>
+          <h2>Welcome back</h2>
+          <p class="auth-sub">Enter your User ID and password to open your dashboard.</p>
+          <label>
+            User ID
+            <input type="text" name="userId" placeholder="e.g. mayank_vet" autocomplete="username">
+          </label>
+          <label>
+            Password
+            <div class="pw-wrap">
+              <input type="password" name="password" placeholder="Enter your password" autocomplete="current-password">
+              <button type="button" class="pw-toggle" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <button type="submit" class="btn-primary auth-submit">Log In to Dashboard</button>
+          <p class="auth-switch">New here? <button type="button" class="link-btn" data-auth-mode="signup">Create an account</button></p>
+        </form>
+
+        <!-- Sign Up Form -->
+        <form id="signup-form" class="auth-form" hidden novalidate>
+          <h2>Create your account</h2>
+          <p class="auth-sub">Set a User ID and password to get your own clinic workspace.</p>
+          <label>
+            User ID
+            <input type="text" name="userId" placeholder="3–32 chars (letters, numbers, . _ -)" autocomplete="username">
+          </label>
+          <label>
+            Display name <span class="opt">(optional)</span>
+            <input type="text" name="displayName" placeholder="e.g. Dr. Maya" autocomplete="name">
+          </label>
+          <label>
+            Password
+            <div class="pw-wrap">
+              <input type="password" name="password" placeholder="Minimum 4 characters" autocomplete="new-password">
+              <button type="button" class="pw-toggle" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <label>
+            Confirm password
+            <div class="pw-wrap">
+              <input type="password" name="confirmPassword" placeholder="Re-enter your password" autocomplete="new-password">
+              <button type="button" class="pw-toggle" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <button type="submit" class="btn-primary auth-submit">Sign Up &amp; Open Dashboard</button>
+          <p class="auth-switch">Already have an account? <button type="button" class="link-btn" data-auth-mode="login">Log in</button></p>
+        </form>
+
+        <div id="auth-server-note" class="auth-server-note" hidden>
+          Cannot reach the Java server. Start <code>java PetClinicWeb</code> and open <strong>http://localhost:8080</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================== PASSWORD DELETE MODAL -->
+  <div id="delete-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <div>
+          <h3 id="delete-modal-title">Confirm deletion</h3>
+          <p id="delete-modal-desc">Enter your account password to continue.</p>
+        </div>
+      </div>
+      <form id="delete-confirm-form" novalidate>
+        <div id="delete-modal-error" class="auth-error" role="alert" hidden></div>
+        <label>
+          Account password
+          <div class="pw-wrap">
+            <input type="password" id="delete-password-input" name="password" placeholder="Enter your password" autocomplete="current-password">
+            <button type="button" class="pw-toggle" aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="delete-cancel-btn">Cancel</button>
+          <button type="submit" class="btn-danger" id="delete-submit-btn">Delete Permanently</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= MAIN APP SHELL -->
+  <div id="app-shell" hidden>
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand brand-home" data-jump="dashboard" title="Back to Dashboard">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21c-4.5-3.2-8-6.4-8-10.3A4.7 4.7 0 0 1 8.7 6c1.5 0 2.7.7 3.3 1.8.6-1.1 1.8-1.8 3.3-1.8A4.7 4.7 0 0 1 20 10.7C20 14.6 16.5 17.8 12 21z"/>
+            <path d="M12 10v5M9.5 12.5h5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Pet Clinic Management System</h1>
+          <p class="subtitle">Manage owners, pets, appointments &amp; billing</p>
+        </div>
+      </button>
+
+      <div class="header-right">
+        <div class="stats-bar" aria-label="Clinic summary">
+          <button type="button" class="stat-pill" data-jump="owners" title="Go to Owners">
+            <span class="stat-value" id="stat-owners">0</span>
+            <span class="stat-label">Owners</span>
+          </button>
+          <button type="button" class="stat-pill" data-jump="pets" title="Go to Pets">
+            <span class="stat-value" id="stat-pets">0</span>
+            <span class="stat-label">Pets</span>
+          </button>
+          <button type="button" class="stat-pill" data-jump="appointments" title="Go to Appointments">
+            <span class="stat-value" id="stat-scheduled">0</span>
+            <span class="stat-label">Scheduled</span>
+          </button>
+          <button type="button" class="stat-pill accent" data-jump="billing" title="Go to Billing">
+            <span class="stat-value" id="stat-completed">0</span>
+            <span class="stat-label">Completed</span>
+          </button>
+        </div>
+
+        <div class="user-bar">
+          <div class="user-chip" title="Signed-in account">
+            <span class="user-avatar" id="user-avatar">U</span>
+            <span class="user-meta">
+              <strong id="user-display">User</strong>
+              <small id="user-id-label">@user</small>
+            </span>
+          </div>
+          <button type="button" class="logout-btn" id="logout-btn" title="Log out">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>Log out</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </header>
 
-  <nav>
-    <button class="tab-btn active" data-tab="owners">Owners</button>
-    <button class="tab-btn" data-tab="pets">Pets</button>
-    <button class="tab-btn" data-tab="appointments">Appointments</button>
-    <button class="tab-btn" data-tab="billing">Treatment &amp; Billing</button>
+  <nav class="tab-nav" aria-label="Main sections">
+    <div class="nav-inner">
+      <button type="button" class="tab-btn active" data-tab="dashboard">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span>Dashboard</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="owners">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span>Owners</span>
+        <span class="tab-badge" id="badge-owners">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="pets">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="4" r="2"/>
+          <circle cx="18" cy="8" r="2"/>
+          <circle cx="20" cy="16" r="2"/>
+          <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>
+        </svg>
+        <span>Pets</span>
+        <span class="tab-badge" id="badge-pets">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="appointments">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+        <span>Appointments</span>
+        <span class="tab-badge" id="badge-appointments">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="billing">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+          <path d="M8 7h8M8 11h8M8 15h5"/>
+        </svg>
+        <span>Treatment &amp; Billing</span>
+      </button>
+    </div>
   </nav>
 
-  <main>
+  <!-- Shared autocomplete datalists -->
+  <datalist id="owner-id-list"></datalist>
+  <datalist id="pet-id-list"></datalist>
+  <datalist id="appointment-id-list"></datalist>
+
+  <main class="container">
+    <div id="server-banner" class="server-banner" hidden>
+      Cannot reach the Java server. Start <code>java PetClinicWeb</code> and open <strong>http://localhost:8080</strong>.
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="tab active">
+      <div class="hero-card">
+        <div class="hero-content">
+          <span class="hero-date" id="hero-date">Clinic Overview</span>
+          <h2 id="hero-greeting">Welcome to Pet Clinic</h2>
+          <p>Your central hub for registering pet parents, caring for dogs, cats &amp; birds, managing doctor schedules, and handling clinic billing.</p>
+          <div class="hero-actions">
+            <button type="button" class="hero-btn hero-btn-primary" id="hero-add-owner">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Register Owner
+            </button>
+            <button type="button" class="hero-btn hero-btn-secondary" id="hero-book-appt">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              Book Appointment
+            </button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-orb orb-1"></div>
+          <div class="hero-orb orb-2"></div>
+          <div class="hero-paw-card">
+            <svg viewBox="0 0 64 64" width="76" height="76" fill="currentColor" class="hero-paw-svg">
+              <ellipse cx="20" cy="20" rx="6.5" ry="8.5" transform="rotate(-14 20 20)"/>
+              <ellipse cx="32" cy="14" rx="6.2" ry="8.2"/>
+              <ellipse cx="44" cy="20" rx="6.5" ry="8.5" transform="rotate(14 44 20)"/>
+              <ellipse cx="12" cy="34" rx="5.5" ry="7.2" transform="rotate(-28 12 34)"/>
+              <path d="M32 28c-9.5 0-16.5 8-16.5 15.5 0 5.5 4.2 8.8 9.2 8.8 3 0 5-1.4 7.3-1.4s4.3 1.4 7.3 1.4c5 0 9.2-3.3 9.2-8.8C48.5 36 41.5 28 32 28z"/>
+            </svg>
+            <div class="hero-paw-caption">
+              <strong id="hero-total-records">0 records</strong>
+              <span>Ready to care</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="kpi-grid">
+        <button type="button" class="kpi-card" data-jump="owners">
+          <div class="kpi-icon kpi-navy" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-label">Total Owners</span>
+            <strong class="kpi-value" id="dash-owners">0</strong>
+            <span class="kpi-sub">Registered pet parents</span>
+          </div>
+        </button>
+
+        <button type="button" class="kpi-card" data-jump="pets">
+          <div class="kpi-icon kpi-teal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-label">Registered Pets</span>
+            <strong class="kpi-value" id="dash-pets">0</strong>
+            <span class="kpi-sub" id="dash-pet-mix">0 dogs · 0 cats · 0 birds</span>
+          </div>
+        </button>
+
+        <button type="button" class="kpi-card" data-jump="appointments">
+          <div class="kpi-icon kpi-blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-label">Scheduled Visits</span>
+            <strong class="kpi-value" id="dash-scheduled">0</strong>
+            <span class="kpi-sub" id="dash-appts-total">0 total appointments</span>
+          </div>
+        </button>
+
+        <button type="button" class="kpi-card" data-jump="billing">
+          <div class="kpi-icon kpi-green" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></svg>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-label">Completed Visits</span>
+            <strong class="kpi-value" id="dash-completed">0</strong>
+            <span class="kpi-sub">Ready for billing &amp; receipts</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Navigation Module Tiles -->
+      <div class="section-heading">
+        <h3>Explore Clinic Sections</h3>
+        <span>Choose a section to get started</span>
+      </div>
+      <div class="module-grid">
+        <button type="button" class="module-card mod-owners" data-jump="owners">
+          <div class="mod-top">
+            <div class="mod-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <span class="mod-pill" id="mod-owners-pill">0 owners</span>
+          </div>
+          <h4>Owners</h4>
+          <p>Register new pet owners, filter contact records, and check owner-wise billing totals.</p>
+          <span class="mod-cta">Open Owners <span class="arrow">→</span></span>
+        </button>
+
+        <button type="button" class="module-card mod-pets" data-jump="pets">
+          <div class="mod-top">
+            <div class="mod-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>
+            </div>
+            <span class="mod-pill" id="mod-pets-pill">0 pets</span>
+          </div>
+          <h4>Pets</h4>
+          <p>Add dogs, cats &amp; birds, preview senior consultation fees, and search vaccination records.</p>
+          <span class="mod-cta">Open Pets <span class="arrow">→</span></span>
+        </button>
+
+        <button type="button" class="module-card mod-appointments" data-jump="appointments">
+          <div class="mod-top">
+            <div class="mod-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </div>
+            <span class="mod-pill" id="mod-appts-pill">0 scheduled</span>
+          </div>
+          <h4>Appointments</h4>
+          <p>Book visits with clinic doctors, avoid double bookings, and update visit status quickly.</p>
+          <span class="mod-cta">Open Appointments <span class="arrow">→</span></span>
+        </button>
+
+        <button type="button" class="module-card mod-billing" data-jump="billing">
+          <div class="mod-top">
+            <div class="mod-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+            </div>
+            <span class="mod-pill" id="mod-billing-pill">0 completed</span>
+          </div>
+          <h4>Treatments &amp; Billing</h4>
+          <p>Log diagnoses &amp; medicines, add vaccinations, generate itemized receipts, and view totals.</p>
+          <span class="mod-cta">Open Billing <span class="arrow">→</span></span>
+        </button>
+      </div>
+
+      <!-- Live Snapshot Grid -->
+      <div class="snapshot-grid">
+        <div class="card snapshot-card">
+          <div class="card-head">
+            <h2>Upcoming Appointments</h2>
+            <button type="button" class="link-btn" data-jump="appointments">View all →</button>
+          </div>
+          <div id="dash-upcoming-list" class="upcoming-list">
+            <div class="empty-state compact">No upcoming appointments yet. Click <strong>Book Appointment</strong> to schedule a visit.</div>
+          </div>
+        </div>
+
+        <div class="card snapshot-card">
+          <div class="card-head">
+            <h2>Clinic Team &amp; Rates</h2>
+            <span class="card-tag">Available today</span>
+          </div>
+          <div id="dash-doctors-list" class="doctors-list"></div>
+
+          <div class="mix-section">
+            <div class="mix-header">
+              <span>Patient Mix</span>
+              <span id="dash-mix-label">No pets yet</span>
+            </div>
+            <div class="mix-bar" role="img" aria-label="Distribution of dogs, cats, and birds">
+              <div class="mix-seg mix-dog" id="mix-bar-dog" style="width:0%"></div>
+              <div class="mix-seg mix-cat" id="mix-bar-cat" style="width:0%"></div>
+              <div class="mix-seg mix-bird" id="mix-bar-bird" style="width:0%"></div>
+            </div>
+            <div class="mix-legend">
+              <span><i class="dot dot-dog"></i>Dogs <b id="mix-count-dog">0</b></span>
+              <span><i class="dot dot-cat"></i>Cats <b id="mix-count-cat">0</b></span>
+              <span><i class="dot dot-bird"></i>Birds <b id="mix-count-bird">0</b></span>
+            </div>
+          </div>
+
+          <div class="fee-chips">
+            <span>Dog <strong>Rs.500</strong></span>
+            <span>Cat <strong>Rs.400</strong></span>
+            <span>Bird <strong>Rs.300</strong></span>
+            <span class="senior-chip">Senior (8+) <strong>+Rs.100</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- OWNERS -->
-    <section id="owners" class="tab active">
-      <form class="card" data-action="registerOwner" data-reset>
-        <h2>Register owner</h2>
-        <label>Owner name <input type="text" name="name"></label>
-        <label>Phone (10 digits) <input type="text" name="phone"></label>
-        <label>Address <input type="text" name="address"></label>
-        <button type="submit">Register Owner</button>
-      </form>
-      <form class="card" data-action="viewOwners">
-        <h2>All owners</h2>
-        <button type="submit">View All Owners</button>
-      </form>
+    <section id="owners" class="tab">
+      <div class="tab-grid">
+        <form class="card" data-action="registerOwner" data-reset novalidate>
+          <div class="card-head">
+            <h2>Register owner</h2>
+            <span class="card-tag">New record</span>
+          </div>
+          <label>
+            Owner name
+            <input type="text" name="name" placeholder="e.g. Aarav Sharma" autocomplete="off">
+          </label>
+          <label>
+            Phone (10 digits)
+            <input type="tel" name="phone" placeholder="e.g. 9876543210" maxlength="10" autocomplete="off">
+          </label>
+          <label>
+            Address
+            <input type="text" name="address" placeholder="e.g. 12 MG Road, Bengaluru" autocomplete="off">
+          </label>
+          <button type="submit" class="btn-primary">Register Owner</button>
+        </form>
+
+        <div class="card card-wide" id="owners-directory-card">
+          <div class="card-head">
+            <h2>Registered owners</h2>
+            <div class="card-head-actions">
+              <input type="search" id="filter-owners" class="inline-search" placeholder="Filter by name, phone or ID…">
+              <form data-action="viewOwners" class="inline-form">
+                <button type="submit" class="btn-secondary">Refresh</button>
+              </form>
+            </div>
+          </div>
+          <div id="owners-list" class="table-wrap">
+            <div class="empty-state">No owners registered yet. Add an owner on the left to get started.</div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- PETS -->
     <section id="pets" class="tab">
-      <form class="card" data-action="registerPet" data-reset>
-        <h2>Register pet</h2>
-        <label>Owner ID <input type="text" name="ownerId"></label>
-        <label>Pet type
-          <select name="type">
-            <option value="DOG">Dog</option>
-            <option value="CAT">Cat</option>
-            <option value="BIRD">Bird</option>
-          </select>
-        </label>
-        <label>Pet name <input type="text" name="name"></label>
-        <label>Pet age (years) <input type="text" name="age"></label>
-        <button type="submit">Register Pet</button>
-      </form>
-      <form class="card" data-action="searchPet">
-        <h2>Search pet</h2>
-        <label>Pet ID or name <input type="text" name="q"></label>
-        <button type="submit">Search</button>
-      </form>
-      <form class="card" data-action="viewPets">
-        <h2>All pets</h2>
-        <button type="submit">View All Pets</button>
-      </form>
+      <div class="tab-grid">
+        <div class="stack-col">
+          <form class="card" data-action="registerPet" data-reset id="form-register-pet" novalidate>
+            <div class="card-head">
+              <h2>Register pet</h2>
+              <span class="card-tag">New record</span>
+            </div>
+            <label>
+              Owner ID
+              <input type="text" name="ownerId" list="owner-id-list" placeholder="Type or pick owner ID" autocomplete="off">
+            </label>
+            <label>
+              Pet type
+              <select name="type" id="pet-type-select">
+                <option value="DOG">Dog (Rs.500 base)</option>
+                <option value="CAT">Cat (Rs.400 base)</option>
+                <option value="BIRD">Bird (Rs.300 base)</option>
+              </select>
+            </label>
+            <label>
+              Pet name
+              <input type="text" name="name" placeholder="e.g. Bruno" autocomplete="off">
+            </label>
+            <label>
+              Pet age (years)
+              <input type="text" name="age" id="pet-age-input" placeholder="0 – 40" autocomplete="off">
+            </label>
+            <div class="fee-preview" id="fee-preview">
+              Estimated consultation fee: <strong>Rs.500.00</strong>
+            </div>
+            <button type="submit" class="btn-primary">Register Pet</button>
+          </form>
+
+          <form class="card" data-action="searchPet" novalidate>
+            <div class="card-head">
+              <h2>Search pet</h2>
+            </div>
+            <label>
+              Pet ID or name
+              <input type="text" name="q" list="pet-id-list" placeholder="e.g. 1001 or Bruno" autocomplete="off">
+            </label>
+            <button type="submit" class="btn-primary">Search</button>
+            <div id="search-pet-result" class="inline-result" hidden></div>
+          </form>
+        </div>
+
+        <div class="card card-wide" id="pets-directory-card">
+          <div class="card-head">
+            <h2>Registered pets</h2>
+            <div class="card-head-actions">
+              <div class="chip-group" id="pet-type-chips">
+                <button type="button" class="chip active" data-filter="ALL">All</button>
+                <button type="button" class="chip" data-filter="DOG">Dogs</button>
+                <button type="button" class="chip" data-filter="CAT">Cats</button>
+                <button type="button" class="chip" data-filter="BIRD">Birds</button>
+              </div>
+              <input type="search" id="filter-pets" class="inline-search" placeholder="Filter pets…">
+              <form data-action="viewPets" class="inline-form">
+                <button type="submit" class="btn-secondary">Refresh</button>
+              </form>
+            </div>
+          </div>
+          <div id="pets-list" class="table-wrap">
+            <div class="empty-state">No pets registered yet. Register an owner first, then add a pet.</div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- APPOINTMENTS -->
     <section id="appointments" class="tab">
-      <form class="card" data-action="bookAppointment">
-        <h2>Book appointment</h2>
-        <label>Pet ID <input type="text" name="petId"></label>
-        <label>Doctor <select name="doctorId" id="doctor"><!--DOCTOR_OPTIONS--></select></label>
-        <label>Date <input type="date" name="date" id="date"></label>
-        <label>Time <input type="time" name="time" value="10:00"></label>
-        <button type="submit">Book Appointment</button>
-      </form>
-      <form class="card" data-action="updateAppointment">
-        <h2>Update appointment</h2>
-        <label>Appointment ID <input type="text" name="appointmentId"></label>
-        <label>Mark as
-          <select name="status">
-            <option value="COMPLETED">Completed</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-        </label>
-        <button type="submit">Update Status</button>
-      </form>
-      <form class="card" data-action="viewAppointments">
-        <h2>Appointment history</h2>
-        <button type="submit">View Appointment History</button>
-      </form>
+      <div class="tab-grid">
+        <div class="stack-col">
+          <form class="card" data-action="bookAppointment" id="form-book-appointment" novalidate>
+            <div class="card-head">
+              <h2>Book appointment</h2>
+              <span class="card-tag">Schedule</span>
+            </div>
+            <label>
+              Pet ID
+              <input type="text" name="petId" list="pet-id-list" placeholder="Type or pick pet ID" autocomplete="off">
+            </label>
+            <label>
+              Doctor
+              <select name="doctorId" id="doctor"><!--DOCTOR_OPTIONS--></select>
+            </label>
+            <div class="field-row">
+              <label>
+                Date
+                <input type="date" name="date" id="date">
+              </label>
+              <label>
+                Time
+                <input type="time" name="time" value="10:00">
+              </label>
+            </div>
+            <button type="submit" class="btn-primary">Book Appointment</button>
+          </form>
+
+          <form class="card" data-action="updateAppointment" id="form-update-appointment" novalidate>
+            <div class="card-head">
+              <h2>Update appointment</h2>
+            </div>
+            <label>
+              Appointment ID
+              <input type="text" name="appointmentId" list="appointment-id-list" placeholder="Type or pick appointment ID" autocomplete="off">
+            </label>
+            <label>
+              Mark as
+              <select name="status">
+                <option value="COMPLETED">Completed</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </label>
+            <button type="submit" class="btn-primary">Update Status</button>
+          </form>
+        </div>
+
+        <div class="card card-wide" id="appointments-directory-card">
+          <div class="card-head">
+            <h2>Appointment history</h2>
+            <div class="card-head-actions">
+              <div class="chip-group" id="appt-status-chips">
+                <button type="button" class="chip active" data-filter="ALL">All</button>
+                <button type="button" class="chip" data-filter="SCHEDULED">Scheduled</button>
+                <button type="button" class="chip" data-filter="COMPLETED">Completed</button>
+                <button type="button" class="chip" data-filter="CANCELLED">Cancelled</button>
+              </div>
+              <form data-action="viewAppointments" class="inline-form">
+                <button type="submit" class="btn-secondary">Refresh</button>
+              </form>
+            </div>
+          </div>
+          <div id="appointments-list" class="table-wrap">
+            <div class="empty-state">No appointments booked yet. Schedule one using the form on the left.</div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- BILLING -->
     <section id="billing" class="tab">
-      <form class="card" data-action="recordTreatment" data-reset>
-        <h2>Record treatment</h2>
-        <label>Appointment ID <input type="text" name="appointmentId"></label>
-        <label>Diagnosis <input type="text" name="diagnosis"></label>
-        <label>Medicines (optional) <input type="text" name="medicines"></label>
-        <label>Treatment cost (Rs.) <input type="text" name="cost"></label>
-        <button type="submit">Record Treatment</button>
-      </form>
-      <form class="card" data-action="calculateBill">
-        <h2>Calculate bill</h2>
-        <label>Appointment ID <input type="text" name="appointmentId"></label>
-        <button type="submit">Calculate Bill</button>
-      </form>
-      <form class="card" data-action="addVaccination" data-reset>
-        <h2>Vaccination record</h2>
-        <label>Pet ID <input type="text" name="petId"></label>
-        <label>Vaccine name <input type="text" name="vaccine"></label>
-        <button type="submit">Add Vaccination</button>
-      </form>
-      <form class="card" data-action="ownerTotal">
-        <h2>Owner billing summary</h2>
-        <label>Owner ID <input type="text" name="ownerId"></label>
-        <button type="submit">Show Total Billed</button>
-      </form>
+      <div class="billing-grid">
+        <form class="card" data-action="recordTreatment" data-reset id="form-record-treatment" novalidate>
+          <div class="card-head">
+            <h2>Record treatment</h2>
+            <span class="card-tag">Marks completed</span>
+          </div>
+          <label>
+            Appointment ID
+            <input type="text" name="appointmentId" list="appointment-id-list" placeholder="Type or pick appointment ID" autocomplete="off">
+          </label>
+          <label>
+            Diagnosis
+            <input type="text" name="diagnosis" placeholder="e.g. Ear infection" autocomplete="off">
+          </label>
+          <label>
+            Medicines (optional)
+            <input type="text" name="medicines" placeholder="e.g. Antibiotic drops" autocomplete="off">
+          </label>
+          <label>
+            Treatment cost (Rs.)
+            <input type="text" name="cost" placeholder="e.g. 800" autocomplete="off">
+          </label>
+          <button type="submit" class="btn-primary">Record Treatment</button>
+        </form>
+
+        <form class="card" data-action="calculateBill" id="form-calculate-bill" novalidate>
+          <div class="card-head">
+            <h2>Calculate bill</h2>
+          </div>
+          <label>
+            Appointment ID
+            <input type="text" name="appointmentId" list="appointment-id-list" placeholder="Type or pick appointment ID" autocomplete="off">
+          </label>
+          <button type="submit" class="btn-primary">Calculate Bill</button>
+          <div id="bill-receipt" class="receipt-card" hidden></div>
+        </form>
+
+        <form class="card" data-action="addVaccination" data-reset id="form-add-vaccination" novalidate>
+          <div class="card-head">
+            <h2>Vaccination record</h2>
+            <span class="card-tag">New record</span>
+          </div>
+          <label>
+            Pet ID
+            <input type="text" name="petId" list="pet-id-list" placeholder="Type or pick pet ID" autocomplete="off">
+          </label>
+          <label>
+            Vaccine name
+            <input type="text" name="vaccine" placeholder="e.g. Rabies, DHPP" autocomplete="off">
+          </label>
+          <button type="submit" class="btn-primary">Add Vaccination</button>
+        </form>
+
+        <form class="card" data-action="ownerTotal" id="form-owner-total" novalidate>
+          <div class="card-head">
+            <h2>Owner billing summary</h2>
+          </div>
+          <label>
+            Owner ID
+            <input type="text" name="ownerId" list="owner-id-list" placeholder="Type or pick owner ID" autocomplete="off">
+          </label>
+          <button type="submit" class="btn-primary">Show Total Billed</button>
+          <div id="owner-total-result" class="inline-result total-highlight" hidden></div>
+        </form>
+      </div>
+
+      <!-- Recorded Treatments Directory -->
+      <div class="card mt-20">
+        <div class="card-head">
+          <h2>Recorded treatments</h2>
+          <div class="card-head-actions">
+            <form data-action="viewTreatments" class="inline-form">
+              <button type="submit" class="btn-secondary">Refresh</button>
+            </form>
+          </div>
+        </div>
+        <div id="treatments-list" class="table-wrap">
+          <div class="empty-state compact">No treatments recorded yet. Record one above to see it here.</div>
+        </div>
+      </div>
+
+      <!-- Password-Protected Delete History Panel -->
+      <div class="card danger-zone mt-20" id="danger-zone">
+        <div class="card-head">
+          <div class="danger-title-wrap">
+            <h2>Delete History &amp; Records</h2>
+            <p class="danger-sub">Every deletion requires your account password before anything is removed.</p>
+          </div>
+          <span class="lock-pill">🔒 Password required</span>
+        </div>
+        <div class="danger-grid">
+          <div class="danger-item">
+            <div>
+              <strong>Owners History</strong>
+              <span>Deletes all owners and their linked pets, appointments &amp; treatments.</span>
+            </div>
+            <button type="button" class="btn-danger-outline" data-clear="clearOwners">Delete Owners</button>
+          </div>
+          <div class="danger-item">
+            <div>
+              <strong>Pets History</strong>
+              <span>Deletes all pets and their linked appointments &amp; treatments.</span>
+            </div>
+            <button type="button" class="btn-danger-outline" data-clear="clearPets">Delete Pets</button>
+          </div>
+          <div class="danger-item">
+            <div>
+              <strong>Appointments History</strong>
+              <span>Deletes all scheduled, completed &amp; cancelled appointments and treatments.</span>
+            </div>
+            <button type="button" class="btn-danger-outline" data-clear="clearAppointments">Delete Appointments</button>
+          </div>
+          <div class="danger-item">
+            <div>
+              <strong>Treatments History</strong>
+              <span>Deletes all recorded diagnoses, medicines &amp; treatment costs.</span>
+            </div>
+            <button type="button" class="btn-danger-outline" data-clear="clearTreatments">Delete Treatments</button>
+          </div>
+          <div class="danger-item">
+            <div>
+              <strong>Billing History</strong>
+              <span>Deletes all treatments and completed/cancelled billed appointments.</span>
+            </div>
+            <button type="button" class="btn-danger-outline" data-clear="clearBilling">Delete Billing</button>
+          </div>
+          <div class="danger-item danger-item-all">
+            <div>
+              <strong>Delete All Clinic History</strong>
+              <span>Permanently clears owners, pets, appointments, treatments &amp; billing.</span>
+            </div>
+            <button type="button" class="btn-danger" data-clear="clearAll">Delete Everything</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Activity Log (keeps console-style history accessible) -->
+    <section class="output-panel" id="log-panel">
+      <div class="output-bar">
+        <button type="button" class="log-toggle" id="toggle-log" aria-expanded="true" aria-controls="output">
+          <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+          <h2>Activity Log</h2>
+          <span class="log-count" id="log-count">0</span>
+        </button>
+        <div class="output-actions">
+          <button type="button" class="btn-ghost" id="copy-log">Copy</button>
+          <button type="button" class="btn-ghost" id="clear">Clear log</button>
+        </div>
+      </div>
+      <div id="output" class="output-body" role="log" aria-live="polite">
+        <div class="log-empty">Actions and server responses will be recorded here.</div>
+      </div>
     </section>
   </main>
-
-  <section class="output-panel">
-    <div class="output-bar">
-      <h2>Output</h2>
-      <button type="button" id="clear">Clear output</button>
-    </div>
-    <pre id="output"></pre>
-  </section>
+  </div><!-- /#app-shell -->
 
   <script src="script.js"></script>
 </body>

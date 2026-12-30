@@ -9,18 +9,31 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Runs a small local web server (built into the JDK) that serves the HTML/CSS page
- * in the "web" folder and passes the form data to ClinicManager for processing.
+ * Runs a small local web server (built into the JDK) that serves the HTML/CSS/JS page
+ * in the "web" folder, manages per-user login/signup accounts with isolated ClinicManager
+ * workspaces, and requires the logged-in user's password before deleting records/history.
  * Start it with:  java PetClinicWeb   then open http://localhost:8080
  */
 public class PetClinicWeb {
     private static final int PORT = 8080;
-    private static final ClinicManager clinic = new ClinicManager();
+    private static final String SESSION_COOKIE = "PETCLINIC_SESSION";
+    private static final SecureRandom TOKEN_RANDOM = new SecureRandom();
+
+    // Shared doctor directory for dropdown rendering on the page
+    private static final ClinicManager doctorDirectory = new ClinicManager();
+
+    // In-memory accounts (keyed by lowercase userId) and active session tokens
+    private static final ConcurrentHashMap<String, UserAccount> accounts = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, UserAccount> sessions = new ConcurrentHashMap<>();
 
     public static void main(String[] args) throws IOException {
         Path webDir = findWebDir();
@@ -70,7 +83,7 @@ public class PetClinicWeb {
     /** Builds the <option> tags for the doctor dropdown from the clinic's doctor list. */
     private static String doctorOptions() {
         StringBuilder sb = new StringBuilder();
-        for (Doctor d : clinic.getDoctors()) {
+        for (Doctor d : doctorDirectory.getDoctors()) {
             String label = d.getDoctorId() + " - " + d.getName();
             sb.append("<option value=\"").append(d.getDoctorId()).append("\">")
               .append(label.replace("&", "&amp;").replace("<", "&lt;"))
@@ -79,24 +92,148 @@ public class PetClinicWeb {
         return sb.toString();
     }
 
+    // -------------------------------------------------------------------- Auth
+    private static String getSessionToken(HttpExchange exchange) {
+        List<String> cookies = exchange.getRequestHeaders().get("Cookie");
+        if (cookies == null) return null;
+        for (String header : cookies) {
+            for (String part : header.split(";")) {
+                String[] kv = part.trim().split("=", 2);
+                if (kv.length == 2 && kv[0].equals(SESSION_COOKIE)) {
+                    return kv[1].trim();
+                }
+            }
+        }
+        return null;
+    }
+
+    private static UserAccount getCurrentAccount(HttpExchange exchange) {
+        String token = getSessionToken(exchange);
+        return token == null ? null : sessions.get(token);
+    }
+
+    private static String createSession(UserAccount account) {
+        byte[] bytes = new byte[32];
+        TOKEN_RANDOM.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        sessions.put(token, account);
+        return token;
+    }
+
+    private static void setSessionCookie(HttpExchange exchange, String token) {
+        exchange.getResponseHeaders().add("Set-Cookie",
+                SESSION_COOKIE + "=" + token + "; Path=/; HttpOnly; SameSite=Lax");
+    }
+
+    private static void clearSessionCookie(HttpExchange exchange) {
+        exchange.getResponseHeaders().add("Set-Cookie",
+                SESSION_COOKIE + "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+    }
+
+    private static String accountPayload(UserAccount account) {
+        return account.getUserId() + "|" + account.getDisplayName();
+    }
+
+    private static void requirePassword(UserAccount account, Map<String, String> p) throws SecurityException {
+        String password = text(p, "password");
+        if (password.isEmpty()) {
+            throw new SecurityException("Enter your account password to confirm deletion.");
+        }
+        if (!account.verifyPassword(password)) {
+            throw new SecurityException("Incorrect password. Nothing was deleted.");
+        }
+    }
+
     // -------------------------------------------------------------------- API
     private static void handleApi(HttpExchange exchange) throws IOException {
         String action = exchange.getRequestURI().getPath().substring("/api/".length());
         try {
             if (action.equals("doctors")) {
                 StringBuilder sb = new StringBuilder();
-                for (Doctor d : clinic.getDoctors()) {
+                for (Doctor d : doctorDirectory.getDoctors()) {
                     sb.append(d.getDoctorId()).append("|").append(d.getName()).append("\n");
                 }
                 send(exchange, 200, "text/plain", sb.toString());
                 return;
             }
+
+            if (action.equals("me")) {
+                UserAccount account = getCurrentAccount(exchange);
+                if (account == null) {
+                    send(exchange, 401, "text/plain", "Not logged in.");
+                    return;
+                }
+                send(exchange, 200, "text/plain", accountPayload(account));
+                return;
+            }
+
             if (!exchange.getRequestMethod().equals("POST")) {
                 send(exchange, 405, "text/plain", "Use POST for this action.");
                 return;
             }
+
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            send(exchange, 200, "text/plain", process(action, parse(body)));
+            Map<String, String> params = parse(body);
+
+            if (action.equals("signup")) {
+                String userId = UserAccount.validateUserId(text(params, "userId"));
+                String key = userId.toLowerCase();
+                String password = text(params, "password");
+                String confirm = text(params, "confirmPassword");
+                if (!password.equals(confirm)) {
+                    send(exchange, 400, "text/plain", "Passwords do not match.");
+                    return;
+                }
+                UserAccount newAccount = new UserAccount(userId, text(params, "displayName"), password);
+                UserAccount existing = accounts.putIfAbsent(key, newAccount);
+                if (existing != null) {
+                    send(exchange, 400, "text/plain", "User ID '" + userId + "' is already taken. Please log in or choose another ID.");
+                    return;
+                }
+                String token = createSession(newAccount);
+                setSessionCookie(exchange, token);
+                send(exchange, 200, "text/plain", accountPayload(newAccount));
+                return;
+            }
+
+            if (action.equals("login")) {
+                String userId = text(params, "userId").trim();
+                String password = text(params, "password");
+                if (userId.isEmpty() || password.isEmpty()) {
+                    send(exchange, 400, "text/plain", "Enter both User ID and password.");
+                    return;
+                }
+                UserAccount account = accounts.get(userId.toLowerCase());
+                if (account == null || !account.verifyPassword(password)) {
+                    send(exchange, 401, "text/plain", "Invalid User ID or password.");
+                    return;
+                }
+                String token = createSession(account);
+                setSessionCookie(exchange, token);
+                send(exchange, 200, "text/plain", accountPayload(account));
+                return;
+            }
+
+            if (action.equals("logout")) {
+                String token = getSessionToken(exchange);
+                if (token != null) sessions.remove(token);
+                clearSessionCookie(exchange);
+                send(exchange, 200, "text/plain", "Logged out.");
+                return;
+            }
+
+            UserAccount account = getCurrentAccount(exchange);
+            if (account == null) {
+                send(exchange, 401, "text/plain", "Session expired. Please log in again.");
+                return;
+            }
+
+            synchronized (account) {
+                String reply = process(account, action, params);
+                send(exchange, 200, "text/plain", reply);
+            }
+        } catch (SecurityException e) {
+            send(exchange, 403, "text/plain", e.getMessage());
         } catch (InvalidInputException | PetNotFoundException e) {
             send(exchange, 400, "text/plain", e.getMessage());
         }
@@ -134,9 +271,10 @@ public class PetClinicWeb {
         }
     }
 
-    /** Takes the form data, calls ClinicManager and returns the text to show on the page. */
-    private static String process(String action, Map<String, String> p)
+    /** Takes the form data, calls the logged-in user's ClinicManager and returns text for the page. */
+    private static String process(UserAccount account, String action, Map<String, String> p)
             throws InvalidInputException, PetNotFoundException {
+        ClinicManager clinic = account.getClinic();
         StringBuilder sb = new StringBuilder();
         switch (action) {
             case "registerOwner": {
@@ -203,6 +341,11 @@ public class PetClinicWeb {
                         text(p, "diagnosis"), text(p, "medicines"), decimal(p, "cost", "Treatment cost"));
                 return "Treatment recorded: " + t;
             }
+            case "viewTreatments": {
+                if (clinic.getTreatments().isEmpty()) return "No treatments recorded yet.";
+                for (Treatment t : clinic.getTreatments()) sb.append(t).append("\n");
+                return sb.toString().trim();
+            }
             case "calculateBill": {
                 int id = number(p, "appointmentId", "Appointment ID");
                 Appointment a = clinic.findAppointment(id);
@@ -232,6 +375,60 @@ public class PetClinicWeb {
                 return String.format("Total billed to %s (completed visits): Rs.%.2f",
                         clinic.findOwner(id).getName(), total);
             }
+
+            // --------------------------------- password-protected deletions
+            case "deleteOwner": {
+                requirePassword(account, p);
+                Owner o = clinic.deleteOwner(number(p, "ownerId", "Owner ID"));
+                return "Deleted owner " + o.getName() + " (ID " + o.getOwnerId() + ") and associated records.";
+            }
+            case "deletePet": {
+                requirePassword(account, p);
+                Pet pet = clinic.deletePet(number(p, "petId", "Pet ID"));
+                return "Deleted pet " + pet.getName() + " (ID " + pet.getPetId() + ") and associated appointments.";
+            }
+            case "deleteAppointment": {
+                requirePassword(account, p);
+                Appointment a = clinic.deleteAppointment(number(p, "appointmentId", "Appointment ID"));
+                return "Deleted appointment ID " + a.getAppointmentId() + " (" + a.getPet().getName() + ").";
+            }
+            case "deleteTreatment": {
+                requirePassword(account, p);
+                Treatment t = clinic.deleteTreatment(number(p, "treatmentId", "Treatment ID"));
+                return "Deleted treatment ID " + t.getTreatmentId() + " (Appointment #"
+                        + t.getAppointment().getAppointmentId() + ").";
+            }
+            case "clearOwners": {
+                requirePassword(account, p);
+                int count = clinic.clearOwners();
+                return "Cleared owners history (" + count + " owner(s) and related records deleted).";
+            }
+            case "clearPets": {
+                requirePassword(account, p);
+                int count = clinic.clearPets();
+                return "Cleared pets history (" + count + " pet(s) and related appointments/treatments deleted).";
+            }
+            case "clearAppointments": {
+                requirePassword(account, p);
+                int count = clinic.clearAppointments();
+                return "Cleared appointments history (" + count + " appointment(s) and related treatments deleted).";
+            }
+            case "clearTreatments": {
+                requirePassword(account, p);
+                int count = clinic.clearTreatments();
+                return "Cleared treatments history (" + count + " treatment(s) deleted).";
+            }
+            case "clearBilling": {
+                requirePassword(account, p);
+                int count = clinic.clearBilling();
+                return "Cleared billing history (" + count + " treatment/billed record(s) deleted).";
+            }
+            case "clearAll": {
+                requirePassword(account, p);
+                clinic.clearAll();
+                return "Cleared all clinic history (owners, pets, appointments, treatments, and billing).";
+            }
+
             default:
                 throw new InvalidInputException("Unknown action: " + action);
         }

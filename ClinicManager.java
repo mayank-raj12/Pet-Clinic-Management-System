@@ -182,4 +182,101 @@ public class ClinicManager {
         }
         return total;
     }
+
+    // --------------------------------------------------- delete / clear history
+    /** Deletes an owner and cascades to their pets, appointments, and treatments. */
+    public Owner deleteOwner(int ownerId) throws InvalidInputException {
+        Owner owner = findOwner(ownerId);
+        ArrayList<Pet> ownedPets = new ArrayList<>(owner.getPets());
+        for (Pet p : ownedPets) {
+            removeAppointmentsAndTreatmentsForPet(p.getPetId());
+            pets.remove(p);
+        }
+        owners.remove(owner);
+        return owner;
+    }
+
+    /** Deletes a pet and cascades to its appointments and treatments. */
+    public Pet deletePet(int petId) throws PetNotFoundException {
+        Pet pet = findPet(petId);
+        removeAppointmentsAndTreatmentsForPet(petId);
+        pet.getOwner().getPets().remove(pet);
+        pets.remove(pet);
+        return pet;
+    }
+
+    /** Deletes an appointment and any treatment linked to it. */
+    public Appointment deleteAppointment(int appointmentId) throws InvalidInputException {
+        Appointment appt = findAppointment(appointmentId);
+        treatments.removeIf(t -> t.getAppointment().getAppointmentId() == appointmentId);
+        appointments.remove(appt);
+        return appt;
+    }
+
+    /** Deletes a single treatment record by treatment ID. */
+    public Treatment deleteTreatment(int treatmentId) throws InvalidInputException {
+        for (Treatment t : treatments) {
+            if (t.getTreatmentId() == treatmentId) {
+                treatments.remove(t);
+                return t;
+            }
+        }
+        throw new InvalidInputException("No treatment found with ID " + treatmentId + ".");
+    }
+
+    /** Clears all owners (and cascades to pets, appointments, and treatments). */
+    public int clearOwners() {
+        int count = owners.size();
+        clearAll();
+        return count;
+    }
+
+    /** Clears all pets (and cascades to appointments and treatments). */
+    public int clearPets() {
+        int count = pets.size();
+        for (Owner o : owners) {
+            o.getPets().clear();
+        }
+        treatments.clear();
+        appointments.clear();
+        pets.clear();
+        return count;
+    }
+
+    /** Clears all appointments (and cascades to treatments). */
+    public int clearAppointments() {
+        int count = appointments.size();
+        treatments.clear();
+        appointments.clear();
+        return count;
+    }
+
+    /** Clears all recorded treatments. */
+    public int clearTreatments() {
+        int count = treatments.size();
+        treatments.clear();
+        return count;
+    }
+
+    /** Clears billing history (all treatments and all completed/cancelled appointments). */
+    public int clearBilling() {
+        int txCount = treatments.size();
+        int beforeAppts = appointments.size();
+        treatments.clear();
+        appointments.removeIf(a -> a.getStatus() == Status.COMPLETED || a.getStatus() == Status.CANCELLED);
+        return txCount + (beforeAppts - appointments.size());
+    }
+
+    /** Clears all clinic records for this account. */
+    public void clearAll() {
+        treatments.clear();
+        appointments.clear();
+        pets.clear();
+        owners.clear();
+    }
+
+    private void removeAppointmentsAndTreatmentsForPet(int petId) {
+        treatments.removeIf(t -> t.getAppointment().getPet().getPetId() == petId);
+        appointments.removeIf(a -> a.getPet().getPetId() == petId);
+    }
 }
