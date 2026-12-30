@@ -375,6 +375,14 @@ public class PetClinicWeb {
                 return String.format("Total billed to %s (completed visits): Rs.%.2f",
                         clinic.findOwner(id).getName(), total);
             }
+            case "updateDisplayName": {
+                String newName = text(p, "displayName").trim();
+                if (newName.isEmpty()) {
+                    throw new InvalidInputException("Display name cannot be empty.");
+                }
+                account.setDisplayName(newName);
+                return accountPayload(account);
+            }
 
             // --------------------------------- password-protected deletions
             case "deleteOwner": {

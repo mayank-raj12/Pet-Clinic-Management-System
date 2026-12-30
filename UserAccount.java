@@ -14,7 +14,7 @@ public class UserAccount {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final String userId;
-    private final String displayName;
+    private String displayName;
     private final byte[] salt;
     private final byte[] passwordHash;
     private final ClinicManager clinic;
@@ -24,11 +24,7 @@ public class UserAccount {
         validatePassword(rawPassword);
 
         this.userId = cleanId;
-        String cleanName = (displayName == null || displayName.trim().isEmpty()) ? cleanId : displayName.trim();
-        if (cleanName.length() > 50) {
-            throw new InvalidInputException("Display name must be 50 characters or fewer.");
-        }
-        this.displayName = cleanName;
+        setDisplayName(displayName);
         this.salt = new byte[16];
         RANDOM.nextBytes(this.salt);
         this.passwordHash = hashPassword(rawPassword.toCharArray(), this.salt);
@@ -78,4 +74,12 @@ public class UserAccount {
     public String getUserId() { return userId; }
     public String getDisplayName() { return displayName; }
     public ClinicManager getClinic() { return clinic; }
+
+    public void setDisplayName(String displayName) throws InvalidInputException {
+        String cleanName = (displayName == null || displayName.trim().isEmpty()) ? this.userId : displayName.trim();
+        if (cleanName.length() > 50) {
+            throw new InvalidInputException("Display name must be 50 characters or fewer.");
+        }
+        this.displayName = cleanName;
+    }
 }

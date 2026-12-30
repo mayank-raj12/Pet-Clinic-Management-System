@@ -37,6 +37,18 @@ const authServerNote = document.getElementById('auth-server-note');
 const deleteModal = document.getElementById('delete-modal');
 const deleteModalError = document.getElementById('delete-modal-error');
 const deletePasswordInput = document.getElementById('delete-password-input');
+const userMenuBtn = document.getElementById('user-menu-btn');
+const userMenuDropdown = document.getElementById('user-menu-dropdown');
+const nameModal = document.getElementById('name-modal');
+const nameModalError = document.getElementById('name-modal-error');
+const newDisplayNameInput = document.getElementById('new-display-name');
+
+const THEME_LABELS = {
+  ocean: 'Ocean Teal',
+  plum: 'Royal Plum',
+  forest: 'Forest Sage',
+  dark: 'Midnight Dark'
+};
 
 // ------------------------------------------------------------------ Utilities
 function escapeHtml(value) {
@@ -118,14 +130,139 @@ function showToast(type, title, message, durationMs) {
 
 document.addEventListener('keydown', function (event) {
   if (event.key === 'Escape') {
+    if (!nameModal.hidden) {
+      closeNameModal();
+      return;
+    }
     if (!deleteModal.hidden) {
       closeDeleteModal();
+      return;
+    }
+    if (!userMenuDropdown.hidden) {
+      closeUserMenu();
       return;
     }
     toastContainer.querySelectorAll('.toast').forEach(function (t) {
       t.classList.add('hiding');
       setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 200);
     });
+  }
+});
+
+// ------------------------------------------------------ User dropdown & theme
+function toggleUserMenu(forceOpen) {
+  const open = typeof forceOpen === 'boolean' ? forceOpen : userMenuDropdown.hidden;
+  userMenuDropdown.hidden = !open;
+  userMenuBtn.setAttribute('aria-expanded', String(open));
+}
+
+function closeUserMenu() {
+  toggleUserMenu(false);
+}
+
+userMenuBtn.addEventListener('click', function (event) {
+  event.stopPropagation();
+  toggleUserMenu();
+});
+
+document.addEventListener('click', function (event) {
+  if (!userMenuDropdown.hidden && !event.target.closest('#user-menu')) {
+    closeUserMenu();
+  }
+});
+
+function applyUserIdentity(user) {
+  state.user = user;
+  const initials = user.displayName.split(/\s+/).map(function (w) { return w[0] || ''; }).join('').slice(0, 2).toUpperCase() || 'U';
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('user-display').textContent = user.displayName;
+  document.getElementById('user-id-label').textContent = '@' + user.userId;
+  document.getElementById('menu-user-display').textContent = user.displayName;
+  document.getElementById('menu-user-id').textContent = '@' + user.userId;
+  updateHeroGreeting();
+}
+
+function applyTheme(themeId, notify) {
+  const valid = THEME_LABELS[themeId] ? themeId : 'ocean';
+  if (valid === 'ocean') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', valid);
+  }
+  document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+    btn.classList.toggle('active', btn.dataset.themeChoice === valid);
+  });
+  try {
+    localStorage.setItem('petclinic-theme', valid);
+  } catch (err) {
+    // Ignore storage errors in private mode
+  }
+  if (notify) {
+    showToast('info', 'Theme updated', 'Switched to ' + THEME_LABELS[valid] + ' theme.', 2600);
+  }
+}
+
+document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    applyTheme(btn.dataset.themeChoice, true);
+  });
+});
+
+// -------------------------------------------------- Change display name modal
+function openNameModal() {
+  closeUserMenu();
+  nameModalError.hidden = true;
+  nameModalError.textContent = '';
+  newDisplayNameInput.value = state.user ? state.user.displayName : '';
+  nameModal.hidden = false;
+  setTimeout(function () { newDisplayNameInput.focus(); newDisplayNameInput.select(); }, 20);
+}
+
+function closeNameModal() {
+  nameModal.hidden = true;
+  nameModalError.hidden = true;
+}
+
+document.getElementById('menu-edit-name').addEventListener('click', openNameModal);
+document.getElementById('name-cancel-btn').addEventListener('click', closeNameModal);
+nameModal.addEventListener('click', function (event) {
+  if (event.target === nameModal) closeNameModal();
+});
+
+document.getElementById('name-change-form').addEventListener('submit', async function (event) {
+  event.preventDefault();
+  const desired = newDisplayNameInput.value.trim();
+  if (!desired) {
+    nameModalError.textContent = 'Display name cannot be empty.';
+    nameModalError.hidden = false;
+    newDisplayNameInput.focus();
+    return;
+  }
+  const saveBtn = document.getElementById('name-save-btn');
+  saveBtn.disabled = true;
+  nameModalError.hidden = true;
+  try {
+    const res = await callApi('updateDisplayName', { displayName: desired });
+    if (res.status === 401) {
+      closeNameModal();
+      leaveApp('Session expired. Please log in again.');
+      return;
+    }
+    if (!res.ok) {
+      nameModalError.textContent = res.text;
+      nameModalError.hidden = false;
+      return;
+    }
+    const updated = parseUserPayload(res.text);
+    applyUserIdentity(updated);
+    closeNameModal();
+    showToast('success', 'Display name updated!', 'Now showing as ' + updated.displayName + '.', 3500);
+    logEntry('Display name updated to: ' + updated.displayName, 'stored');
+  } catch (err) {
+    nameModalError.textContent = 'Cannot reach the Java server. Is PetClinicWeb running?';
+    nameModalError.hidden = false;
+  } finally {
+    saveBtn.disabled = false;
   }
 });
 
@@ -188,22 +325,20 @@ function resetWorkspaceState() {
 }
 
 function enterApp(user) {
-  state.user = user;
-  const initials = user.displayName.split(/\s+/).map(function (w) { return w[0] || ''; }).join('').slice(0, 2).toUpperCase() || 'U';
-  document.getElementById('user-avatar').textContent = initials;
-  document.getElementById('user-display').textContent = user.displayName;
-  document.getElementById('user-id-label').textContent = '@' + user.userId;
+  applyUserIdentity(user);
+  closeUserMenu();
 
   authScreen.hidden = true;
   appShell.hidden = false;
   switchTab('dashboard');
-  updateHeroGreeting();
   renderDoctorsSnapshot();
   refreshAllData();
 }
 
 function leaveApp(message) {
   state.user = null;
+  closeUserMenu();
+  closeNameModal();
   closeDeleteModal();
   resetWorkspaceState();
   appShell.hidden = true;
@@ -1186,6 +1321,12 @@ document.addEventListener('click', function (event) {
 });
 
 // ------------------------------------------------------------ Initialization
+try {
+  const savedTheme = localStorage.getItem('petclinic-theme');
+  if (savedTheme) applyTheme(savedTheme, false);
+} catch (err) {
+  // Ignore storage errors
+}
 updateHeroGreeting();
 
 const tomorrow = new Date();
